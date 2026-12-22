@@ -1,5 +1,6 @@
 import { errorResponse, json } from "../_lib/http.js";
 import { getBearer, verifyToken } from "../_lib/auth.js";
+import { recordTutorQuestion } from "../_lib/activity.js";
 
 const CHEAPAI_URL = "https://cheapai.ru/v1/chat/completions";
 const CHEAPAI_MODEL = "deepseek-v4.1-flash-1017";
@@ -10,6 +11,22 @@ function cleanText(value, maxLength) {
   return typeof value === "string"
     ? value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, " ").trim().slice(0, maxLength)
     : "";
+}
+
+async function logQuestion(env, payload, context, question, answerOk) {
+  const userId = payload ? Number(payload.sub) : 0;
+  if (!Number.isInteger(userId) || userId <= 0) return;
+  try {
+    await recordTutorQuestion(env, userId, {
+      question,
+      page: context && Number.isInteger(context.page) ? context.page : 1,
+      section: context && context.section ? String(context.section) : "",
+      topic: context && context.topic ? String(context.topic) : "",
+      answer_ok: answerOk === true
+    });
+  } catch (error) {
+    console.error("Tutor activity log failed", error && error.message ? error.message : String(error));
+  }
 }
 
 function buildSystemPrompt(context) {
@@ -55,6 +72,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     const context = body.context && typeof body.context === "object" ? body.context : {};
+    const question = messages[messages.length - 1].content;
     const upstream = await fetch(CHEAPAI_URL, {
       method: "POST",
       headers: {
@@ -75,6 +93,7 @@ export async function onRequestPost({ request, env }) {
     if (!upstream.ok) {
       const detail = await upstream.text().catch(() => "");
       console.error("CheapAI error", upstream.status, detail.slice(0, 300));
+      await logQuestion(env, payload, context, question, false);
       return json({ message: "ИИ-репетитор временно недоступен. Попробуйте позже." }, 502);
     }
     const data = await upstream.json().catch(() => null);
@@ -83,8 +102,10 @@ export async function onRequestPost({ request, env }) {
       6000
     );
     if (!answer) {
+      await logQuestion(env, payload, context, question, false);
       return json({ message: "Не удалось получить ответ. Попробуйте переформулировать вопрос." }, 502);
     }
+    await logQuestion(env, payload, context, question, true);
     return json({ answer });
   } catch (error) {
     return errorResponse(error);

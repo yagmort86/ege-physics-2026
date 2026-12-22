@@ -2,7 +2,11 @@
  * EGE Physics Interactive Manual - Main Application Coordinator
  */
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+  if (!Auth.isLocal() && Auth.getToken() && Auth.getToken() !== "local") {
+    try { await Auth.refreshSession(); } catch (e) {}
+  }
+
   // Локальный режим (GitHub Pages): без пароля и сервера
   if (Auth.isLocal()) {
     document.getElementById("auth-title").textContent = "Добро пожаловать!";
@@ -21,6 +25,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const totalBookPages = 488;
   const isAdmin = Auth.getRole() === "admin";
+  document.body.classList.toggle("is-admin", isAdmin);
   const answersSection = (window.EGE_TOC || []).find((s) => s.id === "part6");
   const answerPagesStart = answersSection ? answersSection.start : 424;
   const maxAccessiblePage = isAdmin ? totalBookPages : answerPagesStart - 1;
@@ -75,6 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const btnToggleTasks = document.getElementById("btn-toggle-tasks");
   const btnThemeToggle = document.getElementById("btn-theme-toggle");
   const btnParentMode = document.getElementById("btn-parent-mode");
+  const btnAdmin = document.getElementById("btn-admin");
   const btnBookmark = document.getElementById("btn-bookmark-page");
   const btnStats = document.getElementById("btn-stats");
   const btnShareWifi = document.getElementById("btn-share-wifi");
@@ -166,6 +172,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Render tasks for active page
     taskEngine.renderPageTasks(pno);
+
+    // Учёт активности ученика для панели администратора
+    if (window.EgeAnalytics) window.EgeAnalytics.trackPage(pno, taskEngine.getPageContext(pno));
   }
 
   // 3. Render Table of Contents Tree
@@ -375,6 +384,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // 10. Parent / Teacher Mode Toggle
   if (isAdmin) {
     btnParentMode.style.display = "";
+    if (btnAdmin) btnAdmin.style.display = "";
     btnParentMode.addEventListener("click", () => {
       taskEngine.setParentMode(!taskEngine.isParentMode);
       btnParentMode.classList.toggle("active", taskEngine.isParentMode);
@@ -532,6 +542,8 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   window.EgeGetTutorContext = () => taskEngine.getPageContext(viewer.currentPage);
+
+  if (!isAdmin && window.EgeAnalytics) window.EgeAnalytics.init();
 
   // Initial render
   renderTOC();

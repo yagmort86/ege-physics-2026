@@ -1106,8 +1106,9 @@ body {
   /* Правая группа «растворяется» в первой строке: только нужные кнопки */
   .header-right { display: contents; }
   #btn-share-wifi { order: 2; flex-shrink: 0; padding: 6px 8px; }
-  #btn-stats, #btn-tutor { order: 3; flex-shrink: 0; padding: 6px 8px; }
-  #btn-stats span, #btn-share-wifi span, #btn-tutor span { display: none; }
+  #btn-stats, #btn-tutor, #btn-admin { order: 3; flex-shrink: 0; padding: 6px 8px; }
+  #btn-stats span, #btn-share-wifi span, #btn-tutor span, #btn-admin span { display: none; }
+  body.is-admin #btn-share-wifi { display: none; }
   #btn-toggle-tasks { order: 4; flex-shrink: 0; }
   #btn-theme-toggle { order: 5; flex-shrink: 0; }
   .user-menu-container { order: 6; flex-shrink: 0; margin-left: 0; }
@@ -1213,7 +1214,7 @@ body {
   .app-logo { display: none; }
   .app-header { gap: 4px; padding: 6px 6px; }
   .header-left { gap: 4px; }
-  .header-right #btn-share-wifi, .header-right #btn-stats, .header-right #btn-tutor, .header-right #btn-toggle-tasks, .header-right #btn-theme-toggle { padding: 5px 6px; }
+  .header-right #btn-share-wifi, .header-right #btn-stats, .header-right #btn-tutor, .header-right #btn-admin, .header-right #btn-toggle-tasks, .header-right #btn-theme-toggle { padding: 5px 6px; }
   .user-avatar { width: 30px; height: 30px; }
   .sync-indicator { font-size: 0.68rem; }
 }
@@ -1246,4 +1247,54 @@ body {
   .tutor-msg { max-width: 92%; }
   .tutor-input { font-size: 16px; }
   .tutor-input-row { padding: 10px 12px; }
+}
+
+/* ==========================================================================
+   Admin Student Analytics
+   ========================================================================== */
+.admin-header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.modal-admin-box { max-width: 980px; height: min(88vh, 880px); }
+.admin-content { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.admin-empty, .admin-empty-note { color: var(--text-muted); font-size: 0.85rem; padding: 14px; text-align: center; border: 1px dashed var(--border-color); border-radius: var(--radius-sm); }
+.admin-student { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow: hidden; }
+.admin-student-summary { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; padding: 12px 14px; cursor: pointer; list-style: none; user-select: none; }
+.admin-student-summary::-webkit-details-marker { display: none; }
+.admin-student[open] .admin-student-summary { border-bottom: 1px solid var(--border-color); }
+.admin-student-name { font-weight: 600; font-size: 0.92rem; }
+.admin-student-name::before { content: "▸ "; color: var(--text-muted); }
+.admin-student[open] .admin-student-name::before { content: "▾ "; }
+.admin-student-meta { font-size: 0.78rem; color: var(--text-muted); }
+.admin-student-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.admin-summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.admin-stat-text { font-size: 0.92rem !important; line-height: 1.3; word-break: break-word; }
+.admin-block-title { margin: 2px 0 0; font-size: 0.85rem; font-weight: 600; color: var(--text-main); }
+.admin-table-wrap { overflow-x: auto; border: 1px solid var(--border-color); border-radius: var(--radius-sm); }
+.admin-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.admin-table th { text-align: left; padding: 8px 10px; color: var(--text-muted); font-weight: 500; border-bottom: 1px solid var(--border-color); background: rgba(255, 255, 255, 0.02); white-space: nowrap; }
+.admin-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-color); vertical-align: top; }
+.admin-table tr:last-child td { border-bottom: none; }
+.admin-section-name { font-weight: 600; margin-bottom: 4px; }
+.admin-topics { display: flex; flex-wrap: wrap; gap: 4px; }
+.admin-topic-chip { display: inline-block; font-size: 0.72rem; padding: 2px 6px; border-radius: 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-muted); }
+.admin-badge { display: inline-block; padding: 2px 7px; border-radius: 10px; font-size: 0.74rem; font-weight: 600; white-space: nowrap; }
+.admin-badge-ok { color: var(--color-success); border: 1px solid var(--color-success); background: var(--color-success-bg); }
+.admin-badge-fail { color: #f85149; border: 1px solid rgba(248, 81, 73, 0.5); background: rgba(248, 81, 73, 0.12); }
+.admin-badge-partial { color: #e3b341; border: 1px solid rgba(227, 179, 65, 0.5); background: rgba(227, 179, 65, 0.12); }
+.admin-wrong-count { display: block; font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+.admin-tutor-list { display: flex; flex-direction: column; gap: 8px; }
+.admin-tutor-item { background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 9px 11px; }
+.admin-tutor-q { font-size: 0.84rem; line-height: 1.4; white-space: pre-wrap; word-break: break-word; }
+.admin-tutor-meta { margin-top: 4px; font-size: 0.72rem; color: var(--text-muted); }
+@media (max-width: 1600px) and (min-width: 1281px) {
+  #btn-admin span { display: none; }
+}
+@media (max-width: 1280px) {
+  .modal-admin-box { height: 90dvh; max-height: 94dvh; }
+  .admin-content { padding: 12px; }
+  .admin-summary-grid { grid-template-columns: repeat(2, 1fr); }
+  .admin-header-actions .btn { padding: 5px 8px; }
+  .admin-student-summary { padding: 10px 12px; }
+}
+@media (max-width: 480px) {
+  .admin-summary-grid { grid-template-columns: 1fr; }
 }

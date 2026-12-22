@@ -105,6 +105,10 @@
         🤖 <span>Репетитор</span>
       </button>
 
+      <button class="btn btn-sm" id="btn-admin" style="display:none;" title="Успеваемость учеников (только для администратора)">
+        📈 <span>Ученики</span>
+      </button>
+
       <button class="btn btn-sm" id="btn-parent-mode" style="display:none;" title="Переключить режим родителя (показ эталонных ответов)">
         🎓 Режим ученика
       </button>
@@ -202,6 +206,23 @@
     </div>
   </div>
 
+  <!-- Modal: Admin Student Analytics -->
+  <div class="modal-overlay" id="modal-admin" style="display: none;">
+    <div class="modal-box modal-admin-box">
+      <div class="modal-header">
+        <div class="tutor-header-text">
+          <h3>📈 Успеваемость учеников</h3>
+          <div class="tutor-topic" id="admin-meta"></div>
+        </div>
+        <div class="admin-header-actions">
+          <button class="btn btn-sm" id="btn-admin-refresh" title="Обновить данные">⟳ Обновить</button>
+          <button class="btn-close-modal" id="btn-close-admin-modal" aria-label="Закрыть">&times;</button>
+        </div>
+      </div>
+      <div class="admin-content" id="admin-content"><div class="admin-empty">Загрузка…</div></div>
+    </div>
+  </div>
+
   <!-- Modal: Stats, Bookmarks and Progress Backup -->
   <div class="modal-overlay" id="modal-stats" style="display: none;">
     <div class="modal-box">
@@ -287,8 +308,10 @@
   <script src="js/tasks.js"></script>
   <script src="js/sync.js"></script>
   <script src="js/pwa.js"></script>
+  <script src="js/analytics.js"></script>
   <script src="js/app.js"></script>
   <script src="js/tutor.js"></script>
+  <script src="js/admin.js"></script>
 
 </body>
 </html>

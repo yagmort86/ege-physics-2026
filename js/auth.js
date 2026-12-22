@@ -63,6 +63,29 @@ const Auth = {
     return true;
   },
 
+  async refreshSession() {
+    if (Auth.isLocal() || !Auth.getToken()) return Auth.getRole();
+    try {
+      const res = await fetch(Auth.apiBase + "/me", {
+        headers: { "Authorization": "Bearer " + Auth.getToken() },
+        cache: "no-store"
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const role = data.role === "admin" ? "admin" : "student";
+        localStorage.setItem("role", role);
+        if (data.name) localStorage.setItem("userName", String(data.name).trim());
+        return role;
+      }
+      if (res.status === 401) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("role");
+        return "student";
+      }
+    } catch (e) {}
+    return Auth.getRole();
+  },
+
   getToken: () => localStorage.getItem("token"),
   getRole: () => (!Auth.isLocal() && localStorage.getItem("role") === "admin" ? "admin" : "student"),
 

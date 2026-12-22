@@ -478,6 +478,19 @@ class TaskEngine {
     this.renderPageTasks(pageNumber);
     this.onProgressUpdate(this.getProgressStats());
     this.syncProgress(this.progress[taskId], taskId);
+
+    const ctx = this.getPageContext(pageNumber);
+    if (window.EgeAnalytics) {
+      window.EgeAnalytics.trackAnswer({
+        task_id: taskId,
+        page: pageNumber,
+        section: ctx.section,
+        topic: ctx.topic,
+        answer: userAns,
+        is_correct: res.isCorrect,
+        is_partial: res.isPartial || false
+      });
+    }
   }
 
   syncProgress(progressItem, taskId) {
