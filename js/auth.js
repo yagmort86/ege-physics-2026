@@ -1,35 +1,63 @@
+/**
+ * Авторизация: локальный режим для статического хостинга (GitHub Pages)
+ * и удалённый Flask API, если в js/config.js указан apiBase.
+ */
 const Auth = {
-  login: async (name, surname, password) => {
-    const response = await fetch('/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+  apiBase: (window.EGE_CONFIG && window.EGE_CONFIG.apiBase)
+    ? String(window.EGE_CONFIG.apiBase).replace(/\/+$/, "")
+    : null,
+
+  isLocal() {
+    return !this.apiBase;
+  },
+
+  async login(name, surname, password) {
+    if (Auth.isLocal()) {
+      const n = (name || "").trim() || "Ученик";
+      const s = (surname || "").trim();
+      const fullName = (n + " " + s).trim();
+      localStorage.setItem("token", "local");
+      localStorage.setItem("role", "admin");
+      localStorage.setItem("userName", fullName);
+      return { token: "local", role: "admin", name: fullName };
+    }
+
+    const response = await fetch(Auth.apiBase + "/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, surname, password })
     });
     if (response.ok) {
       const data = await response.json();
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('role', data.role);
-      localStorage.setItem('userName', `${data.name} ${data.surname}`);
-      return data;
+      const fullName = (data.name + " " + data.surname).trim();
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("role", data.role);
+      localStorage.setItem("userName", fullName);
+      return { ...data, name: fullName };
     }
-    throw new Error('Ошибка входа');
+    throw new Error("Ошибка входа");
   },
-  
-  register: async (name, surname, password) => {
-    const response = await fetch('/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+
+  async register(name, surname, password) {
+    if (Auth.isLocal()) {
+      await Auth.login(name, surname, password);
+      return true;
+    }
+    const response = await fetch(Auth.apiBase + "/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, surname, password })
     });
     return response.ok;
   },
 
-  getToken: () => localStorage.getItem('token'),
-  getRole: () => localStorage.getItem('role'),
-  
+  getToken: () => localStorage.getItem("token"),
+  getRole: () => localStorage.getItem("role"),
+
   logout: () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('role');
+    localStorage.removeItem("token");
+    localStorage.removeItem("role");
+    localStorage.removeItem("userName");
     window.location.reload();
   }
 };

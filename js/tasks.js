@@ -469,27 +469,15 @@ class TaskEngine {
     this.syncProgress(this.progress[taskId], taskId);
   }
 
-  async syncProgress(progressItem, taskId) {
-    const token = Auth.getToken();
-    if (!token) return;
-    try {
-      await fetch('/sync', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          progress: [{
-            subject_id: 'physics',
-            task_id: taskId,
-            answer: progressItem.userAns,
-            is_correct: progressItem.isCorrect
-          }]
-        })
-      });
-    } catch (e) {
-      console.error("Sync failed:", e);
+  syncProgress(progressItem, taskId) {
+    const record = {
+      subject_id: "physics",
+      task_id: taskId,
+      answer: progressItem.userAns,
+      is_correct: progressItem.isCorrect
+    };
+    if (window.EgeSync && typeof window.EgeSync.enqueue === "function") {
+      window.EgeSync.enqueue(record);
     }
   }
 

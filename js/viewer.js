@@ -10,10 +10,10 @@ class PageViewer {
     this.pagesDir = options.pagesDir || "pages";
     this.currentPage = options.initialPage || 1;
     this.zoomLevel = 1.0;
-    this.minZoom = 0.5;
+    this.minZoom = 0.25;
     this.maxZoom = 3.0;
     this.isDualView = false;
-    this.fitMode = "width"; // 'width', 'height', 'custom'
+    this.fitMode = "auto"; // 'auto' (вся страница), 'width', 'height', 'custom'
     this.onPageChange = options.onPageChange || (() => {});
 
     // Panning state
@@ -217,7 +217,7 @@ class PageViewer {
 
   resetZoom() {
     this.zoomLevel = 1.0;
-    this.fitMode = "width";
+    this.fitMode = "auto";
     this.applyFitMode();
   }
 
@@ -228,24 +228,33 @@ class PageViewer {
 
   applyFitMode() {
     if (!this.viewport) return;
-    const vpWidth = this.viewport.clientWidth - 40; // padding
-    const vpHeight = this.viewport.clientHeight - 40;
+    const cs = window.getComputedStyle(this.viewport);
+    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    const vpWidth = this.viewport.clientWidth - padX;
+    const vpHeight = this.viewport.clientHeight - padY;
     if (vpWidth <= 0 || vpHeight <= 0) return;
 
     // Standard aspect ratio for manual pages is ~ 1 : 1.41 (A4-ish)
     const pageAspectRatio = 1600 / 2250;
     const contentAspectRatio = this.isDualView ? pageAspectRatio * 2 : pageAspectRatio;
 
-    if (this.fitMode === "width") {
+    if (this.fitMode === "width" || this.fitMode === "auto") {
       // Fit container width
-      const targetWidth = vpWidth * (this.isDualView ? 0.95 : 0.88);
+      const targetWidth = vpWidth * (this.isDualView ? 0.96 : 0.94);
       // Base natural width is ~ 800px on 1.0 zoom
-      this.zoomLevel = parseFloat(Math.min(2.5, Math.max(0.4, targetWidth / 850)).toFixed(2));
+      let zoomWidth = Math.min(2.5, Math.max(0.25, targetWidth / 850));
+      if (this.fitMode === "auto") {
+        const targetHeight = vpHeight * 0.94;
+        const zoomHeight = Math.min(2.5, Math.max(0.25, (targetHeight * contentAspectRatio) / 850));
+        zoomWidth = Math.min(zoomWidth, zoomHeight);
+      }
+      this.zoomLevel = parseFloat(zoomWidth.toFixed(2));
     } else if (this.fitMode === "height") {
       // Fit container height
       const targetHeight = vpHeight * 0.94;
       const targetWidth = targetHeight * contentAspectRatio;
-      this.zoomLevel = parseFloat(Math.min(2.5, Math.max(0.4, targetWidth / 850)).toFixed(2));
+      this.zoomLevel = parseFloat(Math.min(2.5, Math.max(0.25, targetWidth / 850)).toFixed(2));
     }
 
     this.updateZoomStyles();

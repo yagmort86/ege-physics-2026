@@ -3,6 +3,15 @@
  */
 
 document.addEventListener("DOMContentLoaded", () => {
+  // Локальный режим (GitHub Pages): без пароля и сервера
+  if (Auth.isLocal()) {
+    document.getElementById("auth-title").textContent = "Добро пожаловать!";
+    document.getElementById("auth-hint").textContent = "Введите имя и фамилию — прогресс сохраняется в этом браузере и доступен без интернета.";
+    document.getElementById("auth-pass").style.display = "none";
+    document.getElementById("auth-btn-register").style.display = "none";
+    document.getElementById("auth-btn-login").textContent = "Начать занятия";
+  }
+
   // Check Auth First
   if (!localStorage.getItem('token')) {
     document.getElementById("auth-modal").style.display = "flex";
@@ -15,9 +24,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const name = document.getElementById("auth-name").value;
     const surname = document.getElementById("auth-surname").value;
     const pass = document.getElementById("auth-pass").value;
+    if (Auth.isLocal() && !name.trim() && !surname.trim()) {
+      alert("Введите имя");
+      return;
+    }
     try {
       await Auth.login(name, surname, pass);
-      document.getElementById("auth-modal").style.display = "none";
+      window.location.reload();
     } catch (e) { alert("Ошибка входа"); }
   };
 
@@ -27,7 +40,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const pass = document.getElementById("auth-pass").value;
     try {
       const ok = await Auth.register(name, surname, pass);
-      if (ok) alert("Зарегистрировано! Теперь войдите.");
+      if (ok) {
+        if (Auth.isLocal()) window.location.reload();
+        else alert("Зарегистрировано! Теперь войдите.");
+      }
     } catch (e) { alert("Ошибка регистрации"); }
   };
 
@@ -70,6 +86,31 @@ document.addEventListener("DOMContentLoaded", () => {
   // App Layout Shells
   const sidebarToc = document.getElementById("sidebar-toc");
   const panelTasks = document.getElementById("panel-tasks");
+  const panelBackdrop = document.getElementById("panel-backdrop");
+  const MOBILE_QUERY = "(max-width: 1280px)";
+  const isMobileLayout = () => window.matchMedia(MOBILE_QUERY).matches;
+
+  if (isMobileLayout()) {
+    sidebarToc.classList.add("collapsed");
+    panelTasks.classList.add("collapsed");
+  }
+
+  function updateBackdrop() {
+    const anyOpen =
+      !sidebarToc.classList.contains("collapsed") ||
+      !panelTasks.classList.contains("collapsed");
+    panelBackdrop.classList.toggle("active", isMobileLayout() && anyOpen);
+  }
+
+  function setPanelOpen(panel, open) {
+    panel.classList.toggle("collapsed", !open);
+    if (open && isMobileLayout()) {
+      const other = panel === sidebarToc ? panelTasks : sidebarToc;
+      other.classList.add("collapsed");
+    }
+    updateBackdrop();
+    setTimeout(() => viewer.applyFitMode(), 260);
+  }
 
   // Bookmarks state
   let bookmarks = JSON.parse(localStorage.getItem("ege_phys_bookmarks_v1") || "[]");
@@ -189,8 +230,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (p) {
           viewer.goToPage(p);
           // Auto close TOC on mobile
-          if (window.innerWidth < 768) {
-            sidebarToc.classList.remove("open");
+          if (isMobileLayout()) {
+            setPanelOpen(sidebarToc, false);
           }
         }
       });
@@ -249,15 +290,30 @@ document.addEventListener("DOMContentLoaded", () => {
     viewer.goToPage(pageSlider.value);
   });
 
-  // 6. Sidebar toggles
+  // 6. Sidebar toggles (desktop — сдвиг, mobile — выезжающая панель)
   btnToggleToc.addEventListener("click", () => {
-    sidebarToc.classList.toggle("collapsed");
-    setTimeout(() => viewer.applyFitMode(), 250);
+    setPanelOpen(sidebarToc, sidebarToc.classList.contains("collapsed"));
   });
 
   btnToggleTasks.addEventListener("click", () => {
-    panelTasks.classList.toggle("collapsed");
-    setTimeout(() => viewer.applyFitMode(), 250);
+    setPanelOpen(panelTasks, panelTasks.classList.contains("collapsed"));
+  });
+
+  panelBackdrop.addEventListener("click", () => {
+    setPanelOpen(sidebarToc, false);
+    setPanelOpen(panelTasks, false);
+  });
+
+  // Сброс состояния панелей при смене раскладки
+  let lastMobileLayout = isMobileLayout();
+  window.addEventListener("resize", () => {
+    const nowMobile = isMobileLayout();
+    if (nowMobile === lastMobileLayout) return;
+    lastMobileLayout = nowMobile;
+    sidebarToc.classList.toggle("collapsed", nowMobile);
+    panelTasks.classList.toggle("collapsed", nowMobile);
+    updateBackdrop();
+    setTimeout(() => viewer.applyFitMode(), 50);
   });
 
   // 7. Search in TOC
@@ -463,6 +519,8 @@ document.addEventListener("DOMContentLoaded", () => {
   taskEngine.renderPageTasks(viewer.currentPage);
   updateStatsUI(taskEngine.getProgressStats());
   onPageUpdated(viewer.currentPage);
+  viewer.applyFitMode();
+  zoomLevelLabel.textContent = Math.round(viewer.zoomLevel * 100) + "%";
 
   // User Menu
   const btnUserMenu = document.getElementById('btn-user-menu');
@@ -475,5 +533,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Fill User Info
   document.getElementById('user-menu-name').textContent = localStorage.getItem('userName') || 'Ученик';
-  document.getElementById('user-avatar').textContent = (localStorage.getItem('userName') || 'У')[0];
+  document.getElementById('btn-user-menu').textContent =
+    (localStorage.getItem('userName') || 'У').trim().charAt(0).toUpperCase() || 'У';
+
+  // Sync queue: отправка накопленного прогресса при следующем сеансе/подключении
+  if (window.EgeSync) window.EgeSync.init();
 });

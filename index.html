@@ -2,25 +2,36 @@
 <html lang="ru" data-theme="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>ЕГЭ 2026. Физика — Интерактивное пособие</title>
+  <meta name="theme-color" content="#0d1117">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ЕГЭ Физика">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/app.css">
   <style>
-    .auth-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 9999; }
-    .auth-box { background: var(--bg-main); padding: 20px; border-radius: 8px; width: 300px; display: flex; flex-direction: column; gap: 10px; }
-    .auth-box input { padding: 8px; border: 1px solid var(--border-color); background: var(--bg-panel); color: var(--text-main); }
+    .auth-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px; }
+    .auth-box { background: var(--bg-sidebar); padding: 20px; border-radius: 12px; width: min(340px, 100%); display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--border-color); color: var(--text-main); }
+    .auth-box h3 { font-size: 1.05rem; }
+    .auth-hint { font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; }
+    .auth-box input { padding: 10px 12px; font-size: 16px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text-main); }
   </style>
 </head>
 <body>
 
   <div id="auth-modal" class="auth-modal" style="display:none;">
     <div class="auth-box">
-      <h3>Вход в систему</h3>
-      <input type="text" id="auth-name" placeholder="Имя">
-      <input type="text" id="auth-surname" placeholder="Фамилия">
-      <input type="password" id="auth-pass" placeholder="Пароль">
-      <button class="btn btn-primary" onclick="handleLogin()">Войти</button>
-      <button class="btn btn-outline" onclick="handleRegister()">Регистрация</button>
+      <h3 id="auth-title">Вход в систему</h3>
+      <p class="auth-hint" id="auth-hint">Введите имя и фамилию — прогресс сохраняется в этом браузере и доступен без интернета.</p>
+      <input type="text" id="auth-name" placeholder="Имя" autocomplete="given-name">
+      <input type="text" id="auth-surname" placeholder="Фамилия" autocomplete="family-name">
+      <input type="password" id="auth-pass" placeholder="Пароль" autocomplete="current-password">
+      <button class="btn btn-primary" id="auth-btn-login" onclick="handleLogin()">Войти</button>
+      <button class="btn btn-outline" id="auth-btn-register" onclick="handleRegister()">Регистрация</button>
     </div>
   </div>
 
@@ -96,6 +107,8 @@
 
       <button class="btn btn-icon btn-sm" id="btn-theme-toggle" title="Сменить тему">☀️</button>
 
+      <div class="sync-indicator" id="sync-indicator" title="Статус синхронизации">✓</div>
+
       <div class="user-menu-container">
         <div class="user-avatar" id="btn-user-menu">?</div>
         <div class="user-menu" id="user-menu">
@@ -133,6 +146,8 @@
     <section class="viewer-container" id="viewer-container">
       <!-- Rendered by viewer.js -->
     </section>
+
+    <div class="panel-backdrop" id="panel-backdrop"></div>
 
     <!-- Right Sidebar: Interactive Tasks, Answers & Solutions -->
     <aside class="panel-tasks" id="panel-tasks">
@@ -211,29 +226,45 @@
   <div class="modal-overlay" id="modal-share" style="display: none;">
     <div class="modal-box">
       <div class="modal-header">
-        <h3>📡 Как открыть пособие ребенку в локальной сети</h3>
+        <h3>📡 Офлайн-доступ на телефоне и в Wi-Fi</h3>
         <button class="btn-close-modal" id="btn-close-share-modal">&times;</button>
       </div>
       <div class="modal-body share-instructions">
-        <p>Пособие полностью автономно и работает <strong>без выхода в интернет</strong> (в домашней сети Wi-Fi через роутер):</p>
-        <ol style="padding-left: 20px; display: flex; flex-direction: column; gap: 8px;">
-          <li>Запустите локальный сервер, дважды кликнув по файлу <code>run_server.bat</code> в папке приложения (или выполнив <code>python run_server.py</code>).</li>
-          <li>Сервер определит ваш локальный IP адрес и покажет ссылку, например:
-            <div class="code-badge">http://192.168.1.XX:8080</div>
-          </li>
-          <li>Отправьте эту ссылку ребенку на ноутбук, планшет или телефон. Страница откроется мгновенно даже при выключенном внешнем интернете на роутере!</li>
-          <li>Все ответы и решения сохраняются прямо в браузере ребенка (LocalStorage).</li>
-        </ol>
+        <div class="offline-box">
+          <div class="offline-title">📴 Работа без интернета</div>
+          <p class="offline-desc" id="offline-status-text">Проверяем сохранённые страницы…</p>
+          <div class="offline-progress-wrap" id="offline-progress-wrap" style="display:none;">
+            <div class="offline-progress-bar" id="offline-progress-bar"></div>
+          </div>
+          <div class="offline-actions">
+            <button class="btn btn-primary btn-sm" id="btn-download-all">💾 Сохранить всё пособие офлайн (≈103 МБ)</button>
+          </div>
+          <p class="offline-note">Открытые страницы сохраняются автоматически. Кнопка выше загружает все 488 страниц, чтобы пособие полностью работало без сети. Ответы, заметки и прогресс сохраняются в браузере и синхронизируются при следующем подключении.</p>
+        </div>
+        <details class="wifi-details">
+          <summary>📡 Открыть с другого устройства в домашней сети Wi-Fi</summary>
+          <ol style="padding-left: 20px; display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
+            <li>Запустите локальный сервер: <code>python run_server.py</code> (или <code>python -m server.app</code> для входа через Flask).</li>
+            <li>Сервер покажет ссылку вида:
+              <div class="code-badge">http://192.168.1.XX:8080</div>
+            </li>
+            <li>Отправьте ссылку ребенку на телефон или планшет. Для офлайн-режима и установки как приложение откройте сайт по HTTPS (GitHub Pages) и нажмите «Сохранить всё пособие офлайн».</li>
+            <li>Все ответы и решения сохраняются в браузере ребенка (LocalStorage) и не теряются при потере сети.</li>
+          </ol>
+        </details>
       </div>
     </div>
   </div>
 
   <!-- Scripts -->
+  <script src="js/config.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/toc-data.js"></script>
   <script src="js/answers-data.js"></script>
   <script src="js/viewer.js"></script>
   <script src="js/tasks.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/pwa.js"></script>
   <script src="js/app.js"></script>
 
 </body>
