@@ -25,9 +25,9 @@ const Auth = {
       const s = (surname || "").trim();
       const fullName = (n + " " + s).trim();
       localStorage.setItem("token", "local");
-      localStorage.setItem("role", "admin");
+      localStorage.setItem("role", "student");
       localStorage.setItem("userName", fullName);
-      return { token: "local", role: "admin", name: fullName };
+      return { token: "local", role: "student", name: fullName };
     }
 
     const response = await fetch(Auth.apiBase + "/login", {
@@ -38,10 +38,11 @@ const Auth = {
     if (response.ok) {
       const data = await response.json();
       const fullName = (data.name ? String(data.name) : (name + " " + surname)).trim();
+      const role = data.role === "admin" ? "admin" : "student";
       localStorage.setItem("token", data.token);
-      localStorage.setItem("role", data.role || "admin");
+      localStorage.setItem("role", role);
       localStorage.setItem("userName", fullName);
-      return { ...data, name: fullName };
+      return { ...data, role, name: fullName };
     }
     throw new Error(await readAuthError(response, "Ошибка входа"));
   },
@@ -63,7 +64,7 @@ const Auth = {
   },
 
   getToken: () => localStorage.getItem("token"),
-  getRole: () => localStorage.getItem("role"),
+  getRole: () => (!Auth.isLocal() && localStorage.getItem("role") === "admin" ? "admin" : "student"),
 
   logout: () => {
     localStorage.removeItem("token");

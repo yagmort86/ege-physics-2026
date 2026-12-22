@@ -28,7 +28,7 @@ export async function onRequestPost({ request, env }) {
     const token = await signToken(user, env.JWT_SECRET);
     return json({
       token,
-      role: user.role || "admin",
+      role: user.role === "admin" ? "admin" : "student",
       name: (String(user.name || "") + " " + String(user.surname || "")).trim()
     });
   } catch (error) {

@@ -7,6 +7,7 @@ class PageViewer {
   constructor(options) {
     this.container = options.container;
     this.totalPages = options.totalPages || 488;
+    this.maxPage = Math.min(options.maxPage || this.totalPages, this.totalPages);
     this.pagesDir = options.pagesDir || "pages";
     this.currentPage = options.initialPage || 1;
     this.zoomLevel = 1.0;
@@ -121,7 +122,7 @@ class PageViewer {
   }
 
   preloadPage(pageNumber) {
-    if (pageNumber < 1 || pageNumber > this.totalPages) return;
+    if (pageNumber < 1 || pageNumber > this.maxPage) return;
     if (!this.cache.has(pageNumber)) {
       const img = new Image();
       img.src = this.getPageUrl(pageNumber);
@@ -150,7 +151,7 @@ class PageViewer {
   goToPage(pageNumber, triggerCallback = true) {
     let p = parseInt(pageNumber, 10);
     if (isNaN(p) || p < 1) p = 1;
-    if (p > this.totalPages) p = this.totalPages;
+    if (p > this.maxPage) p = this.maxPage;
 
     this.currentPage = p;
 
@@ -163,7 +164,7 @@ class PageViewer {
       this.imgLeft.src = this.getPageUrl(leftPage);
       this.tagLeft.textContent = `Стр. ${leftPage}`;
 
-      if (rightPage <= this.totalPages) {
+      if (rightPage <= this.maxPage) {
         this.rightWrap.style.display = "flex";
         this.imgRight.src = this.getPageUrl(rightPage);
         this.tagRight.textContent = `Стр. ${rightPage}`;

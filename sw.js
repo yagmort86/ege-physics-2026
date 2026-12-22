@@ -3,7 +3,7 @@
  * Оболочка (HTML/CSS/JS) — network-first с фолбэком на кэш.
  * Страницы pages/*.webp — cache-first с докачкой в кэш.
  */
-const SHELL_CACHE = "ege-shell-v2";
+const SHELL_CACHE = "ege-shell-v3";
 const PAGES_CACHE = "ege-pages-v1";
 const SHELL_ASSETS = [
   "./",
@@ -18,6 +18,7 @@ const SHELL_ASSETS = [
   "./js/sync.js",
   "./js/pwa.js",
   "./js/app.js",
+  "./js/tutor.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

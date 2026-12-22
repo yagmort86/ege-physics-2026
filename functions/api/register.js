@@ -34,7 +34,7 @@ export async function onRequestPost({ request, env }) {
         name,
         surname,
         password_hash: passwordHash,
-        role: "admin",
+        role: "student",
         is_approved: true,
         created_at: new Date().toISOString()
       };

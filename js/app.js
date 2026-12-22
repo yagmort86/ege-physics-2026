@@ -20,7 +20,12 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const totalBookPages = 488;
-  const initialPage = parseInt(localStorage.getItem("ege_phys_last_page") || "1", 10);
+  const isAdmin = Auth.getRole() === "admin";
+  const answersSection = (window.EGE_TOC || []).find((s) => s.id === "part6");
+  const answerPagesStart = answersSection ? answersSection.start : 424;
+  const maxAccessiblePage = isAdmin ? totalBookPages : answerPagesStart - 1;
+  let initialPage = parseInt(localStorage.getItem("ege_phys_last_page") || "1", 10);
+  if (isNaN(initialPage) || initialPage < 1 || initialPage > maxAccessiblePage) initialPage = 1;
 
   window.handleLogin = async () => {
     const name = document.getElementById("auth-name").value;
@@ -75,6 +80,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const btnShareWifi = document.getElementById("btn-share-wifi");
   const statsBadge = document.getElementById("header-stats-badge");
 
+  pageInput.max = String(maxAccessiblePage);
+  pageSlider.max = String(maxAccessiblePage);
+  pageTotalLabel.textContent = `/ ${maxAccessiblePage}`;
+  const pageSliderMaxLabel = document.getElementById("page-slider-max-label");
+  if (pageSliderMaxLabel) pageSliderMaxLabel.textContent = `Стр. ${maxAccessiblePage}`;
+
   // Modals
   const modalAnswer = document.getElementById("modal-answer-view");
   const modalAnswerImg = document.getElementById("modal-answer-img");
@@ -123,6 +134,7 @@ document.addEventListener("DOMContentLoaded", () => {
     totalPages: totalBookPages,
     pagesDir: "pages",
     initialPage: initialPage,
+    maxPage: maxAccessiblePage,
     onPageChange: (pno) => {
       onPageUpdated(pno);
     }
@@ -131,7 +143,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // 2. Initialize Task Engine
   const taskEngine = new TaskEngine({
     container: tasksContainer,
-    role: Auth.getRole(),
+    role: isAdmin ? 'admin' : 'student',
     onProgressUpdate: (stats) => {
       updateStatsUI(stats);
     },
@@ -163,6 +175,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let html = "";
 
     list.forEach((section) => {
+      if (!isAdmin && (section.id === "part6" || section.start >= answerPagesStart)) return;
       let itemsHtml = "";
       let hasMatchingChild = false;
 
@@ -346,6 +359,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 9. Answer Modal Viewer (split preview of solutions from p.424-488)
   function openAnswerModal(ansPage) {
+    if (!isAdmin) return;
     modalAnswerTitle.textContent = `Официальный лист ответов и решений — Страница ${ansPage}`;
     modalAnswerImg.src = viewer.getPageUrl(ansPage);
     modalAnswer.style.display = "flex";
@@ -359,7 +373,8 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // 10. Parent / Teacher Mode Toggle
-  if (Auth.getRole() === 'admin') {
+  if (isAdmin) {
+    btnParentMode.style.display = "";
     btnParentMode.addEventListener("click", () => {
       taskEngine.setParentMode(!taskEngine.isParentMode);
       btnParentMode.classList.toggle("active", taskEngine.isParentMode);
@@ -515,6 +530,8 @@ document.addEventListener("DOMContentLoaded", () => {
       modalShare.style.display = "none";
     }
   });
+
+  window.EgeGetTutorContext = () => taskEngine.getPageContext(viewer.currentPage);
 
   // Initial render
   renderTOC();

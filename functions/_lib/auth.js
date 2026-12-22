@@ -69,7 +69,7 @@ export async function signToken(user, secret) {
   const header = toB64url(enc.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
   const payload = toB64url(enc.encode(JSON.stringify({
     sub: String(user.id),
-    role: user.role || "admin",
+    role: user.role === "admin" ? "admin" : "student",
     iat: now,
     exp: now + 60 * 60 * 24 * 30
   })));

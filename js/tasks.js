@@ -6,7 +6,7 @@
 class TaskEngine {
   constructor(options) {
     this.container = options.container;
-    this.role = options.role || 'student';
+    this.role = options.role === 'admin' ? 'admin' : 'student';
     this.answersData = window.EGE_ANSWERS || { page_tasks: {}, physics_hints: {} };
     this.tocData = window.EGE_TOC || [];
     this.currentPage = 1;
@@ -42,7 +42,7 @@ class TaskEngine {
   }
 
   setParentMode(enabled) {
-    this.isParentMode = enabled;
+    this.isParentMode = this.role === 'admin' && enabled === true;
     this.renderPageTasks(this.currentPage);
   }
 
@@ -72,6 +72,17 @@ class TaskEngine {
       }
     }
     return { section: null, ans_page: 425 };
+  }
+
+  getPageContext(pageNumber) {
+    const p = parseInt(pageNumber, 10) || 1;
+    const secInfo = this.getSectionForPage(p);
+    const pageTasksData = this.answersData.page_tasks[String(p)];
+    return {
+      page: p,
+      section: secInfo && secInfo.section ? secInfo.section.title : "",
+      topic: (secInfo && secInfo.item && secInfo.item.title) || (pageTasksData && pageTasksData.title) || `Страница ${p}`
+    };
   }
 
   /**
@@ -278,7 +289,7 @@ class TaskEngine {
       }
     }
 
-    const showAnswer = this.isParentMode || (isDone && !isCorrect && attempts >= 3);
+    const showAnswer = this.role === 'admin' && this.isParentMode;
 
     return `
       <div class="task-card ${statusClass}" data-task-id="${task.id}">

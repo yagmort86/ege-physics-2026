@@ -101,7 +101,11 @@
         <span>Wi-Fi</span>
       </button>
 
-      <button class="btn btn-sm" id="btn-parent-mode" title="Переключить режим родителя (показ эталонных ответов)">
+      <button class="btn btn-sm" id="btn-tutor" title="ИИ-репетитор по текущей теме">
+        🤖 <span>Репетитор</span>
+      </button>
+
+      <button class="btn btn-sm" id="btn-parent-mode" style="display:none;" title="Переключить режим родителя (показ эталонных ответов)">
         🎓 Режим ученика
       </button>
 
@@ -162,7 +166,7 @@
   <div class="viewer-bottom-bar">
     <span style="font-size: 0.75rem; color: var(--text-dim); min-width: 48px;">Стр. 1</span>
     <input type="range" class="page-slider" id="page-slider" min="1" max="488" value="1">
-    <span style="font-size: 0.75rem; color: var(--text-dim); min-width: 48px; text-align: right;">Стр. 488</span>
+    <span id="page-slider-max-label" style="font-size: 0.75rem; color: var(--text-dim); min-width: 48px; text-align: right;">Стр. 488</span>
   </div>
 
   <!-- Modal: Official Answer & Solution Viewer (pages 424-488) -->
@@ -177,6 +181,24 @@
           <img id="modal-answer-img" class="modal-img" src="" alt="Лист решений">
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal: AI Tutor Chat -->
+  <div class="modal-overlay" id="modal-tutor" style="display: none;">
+    <div class="modal-box modal-tutor-box">
+      <div class="modal-header">
+        <div class="tutor-header-text">
+          <h3>🤖 ИИ-репетитор</h3>
+          <div class="tutor-topic" id="tutor-topic-label"></div>
+        </div>
+        <button class="btn-close-modal" id="btn-close-tutor-modal" aria-label="Закрыть">&times;</button>
+      </div>
+      <div class="tutor-messages" id="tutor-messages" aria-live="polite"></div>
+      <form class="tutor-input-row" id="tutor-form">
+        <textarea class="tutor-input" id="tutor-input" rows="1" maxlength="1000" placeholder="Спросите по теме..." aria-label="Вопрос репетитору"></textarea>
+        <button class="btn btn-primary" id="tutor-send" type="submit">Отправить</button>
+      </form>
     </div>
   </div>
 
@@ -266,6 +288,7 @@
   <script src="js/sync.js"></script>
   <script src="js/pwa.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/tutor.js"></script>
 
 </body>
 </html>
