@@ -1,8 +1,14 @@
 /**
  * Конфигурация приложения.
- * apiBase: null — автономный режим (GitHub Pages): вход и прогресс хранятся в браузере,
- * очередь синхронизации отправляется на сервер только если указан URL Flask-бэкенда.
+ * На Cloudflare Pages используется серверный API (/api): аккаунты и прогресс
+ * синхронизируются через Pages Functions.
+ * На GitHub Pages (и локально) API нет — автономный режим: вход и прогресс
+ * хранятся в браузере, очередь синхронизации фиксируется локально.
  */
-window.EGE_CONFIG = {
-  apiBase: null
-};
+(function () {
+  var host = (window.location && window.location.hostname) || "";
+  var isCloudflarePages = host === "ege-physics-2026.pages.dev" || /\.pages\.dev$/.test(host);
+  window.EGE_CONFIG = {
+    apiBase: isCloudflarePages ? "/api" : null
+  };
+})();

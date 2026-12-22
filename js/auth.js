@@ -1,7 +1,15 @@
 /**
- * Авторизация: локальный режим для статического хостинга (GitHub Pages)
- * и удалённый Flask API, если в js/config.js указан apiBase.
+ * Авторизация: автономный локальный режим (GitHub Pages / файл) и серверный API
+ * Cloudflare Pages Functions, если в js/config.js указан apiBase.
  */
+async function readAuthError(response, fallback) {
+  try {
+    const data = await response.json();
+    if (data && data.message) return data.message;
+  } catch (e) {}
+  return fallback;
+}
+
 const Auth = {
   apiBase: (window.EGE_CONFIG && window.EGE_CONFIG.apiBase)
     ? String(window.EGE_CONFIG.apiBase).replace(/\/+$/, "")
@@ -29,13 +37,13 @@ const Auth = {
     });
     if (response.ok) {
       const data = await response.json();
-      const fullName = (data.name + " " + data.surname).trim();
+      const fullName = (data.name ? String(data.name) : (name + " " + surname)).trim();
       localStorage.setItem("token", data.token);
-      localStorage.setItem("role", data.role);
+      localStorage.setItem("role", data.role || "admin");
       localStorage.setItem("userName", fullName);
       return { ...data, name: fullName };
     }
-    throw new Error("Ошибка входа");
+    throw new Error(await readAuthError(response, "Ошибка входа"));
   },
 
   async register(name, surname, password) {
@@ -48,7 +56,10 @@ const Auth = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, surname, password })
     });
-    return response.ok;
+    if (!response.ok) {
+      throw new Error(await readAuthError(response, "Ошибка регистрации"));
+    }
+    return true;
   },
 
   getToken: () => localStorage.getItem("token"),

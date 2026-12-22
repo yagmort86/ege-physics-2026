@@ -10,6 +10,8 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("auth-pass").style.display = "none";
     document.getElementById("auth-btn-register").style.display = "none";
     document.getElementById("auth-btn-login").textContent = "Начать занятия";
+  } else {
+    document.getElementById("auth-hint").textContent = "Введите имя, фамилию и пароль. Новый пользователь — нажмите «Регистрация». Прогресс синхронизируется между устройствами и работает офлайн.";
   }
 
   // Check Auth First
@@ -31,7 +33,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       await Auth.login(name, surname, pass);
       window.location.reload();
-    } catch (e) { alert("Ошибка входа"); }
+    } catch (e) { alert(e && e.message ? e.message : "Ошибка входа"); }
   };
 
   window.handleRegister = async () => {
@@ -44,7 +46,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (Auth.isLocal()) window.location.reload();
         else alert("Зарегистрировано! Теперь войдите.");
       }
-    } catch (e) { alert("Ошибка регистрации"); }
+    } catch (e) { alert(e && e.message ? e.message : "Ошибка регистрации"); }
   };
 
   // DOM Elements
